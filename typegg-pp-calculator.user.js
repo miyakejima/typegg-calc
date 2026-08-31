@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TypeGG PP Calculator
 // @namespace    typegg-pp-calc
-// @version      2.2.0
+// @version      2.2.1
 // @description  Minimal exact WPM ↔ PP calculator for TypeGG.
 // @match        https://typegg.io/solo/*
 // @grant        GM_xmlhttpRequest
@@ -27,6 +27,7 @@
     let mode = 'wpm';
     let panelOpen = false;
     let loadToken = 0;
+    let editingPresetIdx = null;
 
     let theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'amoled';
     let presets = readPresets();
@@ -588,24 +589,20 @@
                 body {
                     --bg: #000;
                     --surface: #090909;
-                    --surface2: #141414;
+                    --surface2: #111;
                     --border: #222;
                     --text: #fff;
                     --muted: #707070;
-                    --preset-bg: #0c0c0c;
-                    --preset-border: #1a1a1a;
                     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
                 }
 
                 body.light {
                     --bg: #fff;
                     --surface: #f5f5f5;
-                    --surface2: #eaeaea;
+                    --surface2: #ebebeb;
                     --border: #dedede;
                     --text: #111;
                     --muted: #777;
-                    --preset-bg: #f8f8f8;
-                    --preset-border: #e2e2e2;
                 }
 
                 #panel {
@@ -623,16 +620,16 @@
 
                 .top {
                     display: grid;
-                    grid-template-columns: 1fr 1fr 32px 32px;
+                    grid-template-columns: 1fr 1fr 34px 34px;
                     gap: 5px;
                     margin-bottom: 6px;
                 }
 
                 button {
-                    height: 30px;
+                    height: 32px;
                     padding: 0;
                     border: 0;
-                    border-radius: 8px;
+                    border-radius: 9px;
                     background: var(--surface);
                     color: var(--muted);
                     font: 700 10px/1 Inter, system-ui, sans-serif;
@@ -648,9 +645,9 @@
                     color: var(--text);
                 }
 
-                input {
+                input#input {
                     width: 100%;
-                    height: 38px;
+                    height: 40px;
                     padding: 0 11px;
                     border: 1px solid var(--border);
                     border-radius: 9px;
@@ -661,7 +658,7 @@
                     appearance: textfield;
                 }
 
-                input:focus {
+                input#input:focus {
                     border-color: var(--muted);
                 }
 
@@ -674,26 +671,31 @@
                 .presets {
                     display: grid;
                     grid-template-columns: 1fr 1fr 1fr;
-                    gap: 4px;
+                    gap: 5px;
                     margin-top: 5px;
                 }
 
-                .preset {
-                    height: 20px;
-                    padding: 0;
-                    border: 1px solid var(--preset-border);
-                    border-radius: 6px;
-                    background: var(--preset-bg);
-                    color: var(--muted);
-                    font: 600 10px/1 Inter, system-ui, sans-serif;
-                    cursor: pointer;
-                    user-select: none;
+                .presets button {
+                    height: 24px;
+                    border-radius: 7px;
+                    font: 700 10px/1 Inter, system-ui, sans-serif;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
                 }
 
-                .preset:hover {
-                    background: var(--surface2);
+                .preset-input {
+                    width: 100%;
+                    height: 100%;
+                    padding: 0;
+                    margin: 0;
+                    border: 0;
+                    outline: none;
+                    background: transparent;
                     color: var(--text);
-                    border-color: var(--border);
+                    font: 700 10px/1 Inter, system-ui, sans-serif;
+                    text-align: center;
+                    appearance: textfield;
                 }
 
                 #output {
@@ -702,7 +704,7 @@
                     align-items: center;
                     padding: 0 3px;
                     color: var(--text);
-                    font-size: 23px;
+                    font-size: 22px;
                     font-weight: 750;
                     letter-spacing: -.6px;
                     white-space: nowrap;
@@ -741,19 +743,94 @@
     const presetButtons = [...frameDocument.querySelectorAll('.preset')];
 
     // =========================================================
-    // PRESETS UI
+    // PRESETS UI & INLINE EDITING
     // =========================================================
 
     function renderPresets() {
         const list = presets[mode] || DEFAULT_PRESETS[mode];
         presetButtons.forEach((btn, idx) => {
+            if (editingPresetIdx === idx) {
+                return;
+            }
+            btn.innerHTML = '';
             btn.textContent = list[idx];
+            btn.classList.remove('active');
+        });
+    }
+
+    function startEditingPreset(btn, idx) {
+        editingPresetIdx = idx;
+        const list = presets[mode] || DEFAULT_PRESETS[mode];
+        const currentVal = list[idx];
+
+        btn.innerHTML = '';
+        btn.classList.add('active');
+
+        const editInput = frameDocument.createElement('input');
+        editInput.type = 'number';
+        editInput.min = '0';
+        editInput.step = 'any';
+        editInput.className = 'preset-input';
+        editInput.value = currentVal;
+
+        btn.appendChild(editInput);
+        editInput.focus();
+        editInput.select();
+
+        let committed = false;
+
+        function commit() {
+            if (committed || editingPresetIdx !== idx) {
+                return;
+            }
+            committed = true;
+
+            const val = number(editInput.value);
+            if (val > 0) {
+                presets[mode][idx] = val;
+                savePresets(presets);
+                input.value = val;
+                calculate();
+            }
+
+            editingPresetIdx = null;
+            renderPresets();
+            input.focus();
+        }
+
+        function cancel() {
+            if (committed || editingPresetIdx !== idx) {
+                return;
+            }
+            committed = true;
+
+            editingPresetIdx = null;
+            renderPresets();
+            input.focus();
+        }
+
+        editInput.addEventListener('keydown', e => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commit();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cancel();
+            }
+        });
+
+        editInput.addEventListener('blur', () => {
+            commit();
         });
     }
 
     presetButtons.forEach((btn, idx) => {
         btn.addEventListener('click', e => {
             e.preventDefault();
+            if (editingPresetIdx === idx) {
+                return;
+            }
             const list = presets[mode] || DEFAULT_PRESETS[mode];
             input.value = list[idx];
             calculate();
@@ -762,12 +839,7 @@
 
         btn.addEventListener('contextmenu', e => {
             e.preventDefault();
-            const val = number(input.value);
-            if (val > 0) {
-                presets[mode][idx] = val;
-                savePresets(presets);
-                renderPresets();
-            }
+            startEditingPreset(btn, idx);
         });
     });
 
@@ -804,6 +876,7 @@
 
     function setMode(nextMode) {
         mode = nextMode;
+        editingPresetIdx = null;
 
         for (const button of modeButtons) {
             button.classList.toggle('active', button.dataset.mode === mode);
@@ -853,6 +926,7 @@
 
     function hidePanel() {
         panelOpen = false;
+        editingPresetIdx = null;
         frame.style.display = 'none';
         window.focus();
     }
@@ -935,6 +1009,7 @@
         lastPath = location.pathname;
         quoteId = null;
         curve = null;
+        editingPresetIdx = null;
         ++loadToken;
 
         input.value = '';

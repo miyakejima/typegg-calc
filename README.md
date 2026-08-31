@@ -11,8 +11,8 @@ Minimal userscript for [TypeGG](https://typegg.io) that adds a floating bidirect
 ## Features
 
 - Bidirectional conversion: WPM → PP and PP → required WPM.
-- 3 quick preset chips for instant milestone calculations (default: 100/150/200 for WPM, 800/1000/1200 for PP).
-- Right-click any preset chip to save the current input value as a custom milestone (persists in `localStorage`).
+- 3 quick preset buttons for instant milestone calculations (default: 100/150/200 for WPM, 800/1000/1200 for PP).
+- Right-click any preset button to type a custom milestone number in place, and press `Enter` to save (persists in `localStorage`).
 - Automatic quote detection and per-quote PP curve reconstruction.
 - Local curve caching (`localStorage`) for instant recall.
 - AMOLED black and Light themes with remembered preference.
@@ -29,8 +29,8 @@ Minimal userscript for [TypeGG](https://typegg.io) that adds a floating bidirect
 
 1. Navigate to any TypeGG solo quote page (`https://typegg.io/solo/<quote-id>`).
 2. Click the floating **PP** button at the bottom-right corner of the screen.
-3. Select **WPM** or **PP** mode and enter a value, or click any of the 3 preset chips.
-4. Right-click a preset chip to overwrite that slot with whatever number is currently in the input box.
+3. Select **WPM** or **PP** mode and enter a value, or click any of the 3 preset buttons.
+4. **Custom Presets:** Right-click any preset button, type your desired number directly inside it, and press `Enter` to save.
 5. Toggle between AMOLED and Light themes using the **◐** button.
 6. Close the calculator with **×** or the `Escape` key.
 
