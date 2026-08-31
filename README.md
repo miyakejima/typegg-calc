@@ -1,0 +1,60 @@
+# TypeGG PP Calculator
+
+Minimal userscript for [TypeGG](https://typegg.io) that adds a floating bidirectional WPM ↔ PP calculator to quote pages (`https://typegg.io/solo/*`).
+
+## Previews
+
+| Dark (AMOLED) | Light |
+|---|---|
+| ![Dark Theme](darktheme.png) | ![Light Theme](lighttheme.png) |
+
+## Features
+
+- Bidirectional conversion: WPM → PP and PP → required WPM.
+- Automatic quote detection and per-quote PP curve reconstruction.
+- Local curve caching (`localStorage`) for instant recall.
+- AMOLED black and Light themes with remembered preference.
+- Complete keyboard isolation using a sandboxed `iframe` so typing inside the calculator never triggers TypeGG game listeners.
+- Single-page application (SPA) route change detection.
+- Press `Escape` or the close button to dismiss and return focus to the page.
+
+## Installation
+
+1. Install a userscript manager extension:
+   - [Tampermonkey](https://www.tampermonkey.net/)
+   - [Violentmonkey](https://violentmonkey.github.io/)
+2. Install the script:
+   - Open [`typegg-pp-calculator.user.js`](typegg-pp-calculator.user.js) in your browser or create a new userscript and paste the file contents.
+
+## Usage
+
+1. Navigate to any TypeGG solo quote page (`https://typegg.io/solo/<quote-id>`).
+2. Click the floating **PP** button at the bottom-right corner of the screen.
+3. Select **WPM** or **PP** mode and enter a value.
+4. Toggle between AMOLED and Light themes using the **◐** button.
+5. Close the calculator with **×** or the `Escape` key.
+
+## How It Works
+
+For an individual quote, observable TypeGG Performance Points (PP) follow a power curve:
+
+$$\text{PP} = 1000 \times \left(\frac{\text{WPM}}{\text{targetWpm}}\right)^p$$
+
+The userscript reconstructs the quote's exponent $p$ and $\text{targetWpm}$ directly from leaderboard data:
+1. Checks local cache for previously solved parameters.
+2. Inspects native TypeGG API network responses observed during page load.
+3. Queries leaderboard entries via the TypeGG API if needed.
+4. Validates the candidate curve against multiple data points before applying.
+
+For detailed mathematical derivation and fitting logic, see [docs/methodology.md](docs/methodology.md).
+
+## Privacy and Network
+
+- All calculations execute locally inside the browser.
+- Network requests are made strictly to `api.typegg.io` to retrieve quote leaderboard data.
+- No telemetry, analytics, or third-party servers are used.
+- Cached parameters and theme preferences are stored locally in browser `localStorage`.
+
+## License
+
+[MIT](LICENSE)
