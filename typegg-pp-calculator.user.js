@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TypeGG PP Calculator
 // @namespace    typegg-pp-calc
-// @version      2.1.0
+// @version      2.2.0
 // @description  Minimal exact WPM ↔ PP calculator for TypeGG.
 // @match        https://typegg.io/solo/*
 // @grant        GM_xmlhttpRequest
@@ -15,6 +15,12 @@
     const API = 'https://api.typegg.io/v1';
     const CACHE_KEY = 'tpp-curves-v2';
     const THEME_KEY = 'tpp-theme-v2';
+    const PRESETS_KEY = 'tpp-presets-v1';
+
+    const DEFAULT_PRESETS = {
+        wpm: [100, 150, 200],
+        pp: [800, 1000, 1200]
+    };
 
     let quoteId = null;
     let curve = null;
@@ -23,8 +29,34 @@
     let loadToken = 0;
 
     let theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'amoled';
+    let presets = readPresets();
 
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    // =========================================================
+    // PRESETS
+    // =========================================================
+
+    function readPresets() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(PRESETS_KEY) || '{}');
+            return {
+                wpm: Array.isArray(saved.wpm) && saved.wpm.length === 3 ? saved.wpm : [...DEFAULT_PRESETS.wpm],
+                pp: Array.isArray(saved.pp) && saved.pp.length === 3 ? saved.pp : [...DEFAULT_PRESETS.pp]
+            };
+        } catch {
+            return {
+                wpm: [...DEFAULT_PRESETS.wpm],
+                pp: [...DEFAULT_PRESETS.pp]
+            };
+        }
+    }
+
+    function savePresets(data) {
+        try {
+            localStorage.setItem(PRESETS_KEY, JSON.stringify(data));
+        } catch {}
+    }
 
     // =========================================================
     // QUOTE HELPERS
@@ -556,45 +588,51 @@
                 body {
                     --bg: #000;
                     --surface: #090909;
-                    --surface2: #111;
+                    --surface2: #141414;
                     --border: #222;
                     --text: #fff;
                     --muted: #707070;
+                    --preset-bg: #0c0c0c;
+                    --preset-border: #1a1a1a;
                     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
                 }
 
                 body.light {
                     --bg: #fff;
                     --surface: #f5f5f5;
-                    --surface2: #ebebeb;
+                    --surface2: #eaeaea;
                     --border: #dedede;
                     --text: #111;
                     --muted: #777;
+                    --preset-bg: #f8f8f8;
+                    --preset-border: #e2e2e2;
                 }
 
                 #panel {
                     width: 100%;
                     height: 100%;
-                    padding: 10px;
+                    padding: 9px 10px;
                     border: 1px solid var(--border);
                     border-radius: 15px;
                     background: var(--bg);
                     color: var(--text);
                     box-shadow: 0 18px 55px rgba(0,0,0,.4);
+                    display: flex;
+                    flex-direction: column;
                 }
 
                 .top {
                     display: grid;
-                    grid-template-columns: 1fr 1fr 34px 34px;
+                    grid-template-columns: 1fr 1fr 32px 32px;
                     gap: 5px;
-                    margin-bottom: 8px;
+                    margin-bottom: 6px;
                 }
 
                 button {
-                    height: 34px;
+                    height: 30px;
                     padding: 0;
                     border: 0;
-                    border-radius: 9px;
+                    border-radius: 8px;
                     background: var(--surface);
                     color: var(--muted);
                     font: 700 10px/1 Inter, system-ui, sans-serif;
@@ -612,14 +650,14 @@
 
                 input {
                     width: 100%;
-                    height: 48px;
-                    padding: 0 13px;
+                    height: 38px;
+                    padding: 0 11px;
                     border: 1px solid var(--border);
-                    border-radius: 11px;
+                    border-radius: 9px;
                     outline: none;
                     background: var(--surface);
                     color: var(--text);
-                    font: 650 18px/1 Inter, system-ui, sans-serif;
+                    font: 650 16px/1 Inter, system-ui, sans-serif;
                     appearance: textfield;
                 }
 
@@ -633,13 +671,40 @@
                     margin: 0;
                 }
 
-                #output {
-                    min-height: 56px;
-                    padding: 13px 3px 3px;
+                .presets {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr 1fr;
+                    gap: 4px;
+                    margin-top: 5px;
+                }
+
+                .preset {
+                    height: 20px;
+                    padding: 0;
+                    border: 1px solid var(--preset-border);
+                    border-radius: 6px;
+                    background: var(--preset-bg);
+                    color: var(--muted);
+                    font: 600 10px/1 Inter, system-ui, sans-serif;
+                    cursor: pointer;
+                    user-select: none;
+                }
+
+                .preset:hover {
+                    background: var(--surface2);
                     color: var(--text);
-                    font-size: 27px;
+                    border-color: var(--border);
+                }
+
+                #output {
+                    flex: 1;
+                    display: flex;
+                    align-items: center;
+                    padding: 0 3px;
+                    color: var(--text);
+                    font-size: 23px;
                     font-weight: 750;
-                    letter-spacing: -.7px;
+                    letter-spacing: -.6px;
                     white-space: nowrap;
                     overflow: hidden;
                     text-overflow: ellipsis;
@@ -655,6 +720,11 @@
                     <button id="close" aria-label="Close">×</button>
                 </div>
                 <input id="input" type="number" min="0" step="any" autocomplete="off" inputmode="decimal" placeholder="WPM">
+                <div class="presets">
+                    <button class="preset" data-index="0">100</button>
+                    <button class="preset" data-index="1">150</button>
+                    <button class="preset" data-index="2">200</button>
+                </div>
                 <div id="output">—</div>
             </div>
         </body>
@@ -668,6 +738,38 @@
     const closeButton = frameDocument.getElementById('close');
     const themeButton = frameDocument.getElementById('theme');
     const modeButtons = [...frameDocument.querySelectorAll('.mode')];
+    const presetButtons = [...frameDocument.querySelectorAll('.preset')];
+
+    // =========================================================
+    // PRESETS UI
+    // =========================================================
+
+    function renderPresets() {
+        const list = presets[mode] || DEFAULT_PRESETS[mode];
+        presetButtons.forEach((btn, idx) => {
+            btn.textContent = list[idx];
+        });
+    }
+
+    presetButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', e => {
+            e.preventDefault();
+            const list = presets[mode] || DEFAULT_PRESETS[mode];
+            input.value = list[idx];
+            calculate();
+            input.focus();
+        });
+
+        btn.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            const val = number(input.value);
+            if (val > 0) {
+                presets[mode][idx] = val;
+                savePresets(presets);
+                renderPresets();
+            }
+        });
+    });
 
     // =========================================================
     // THEME MANAGEMENT
@@ -706,6 +808,8 @@
         for (const button of modeButtons) {
             button.classList.toggle('active', button.dataset.mode === mode);
         }
+
+        renderPresets();
 
         input.placeholder = mode === 'wpm' ? 'WPM' : 'PP';
         input.value = '';
