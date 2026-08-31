@@ -20,11 +20,8 @@ Minimal userscript for [TypeGG](https://typegg.io) that adds a floating bidirect
 
 ## Installation
 
-1. Install a userscript manager extension:
-   - [Tampermonkey](https://www.tampermonkey.net/)
-   - [Violentmonkey](https://violentmonkey.github.io/)
-2. Install the script:
-   - Open [`typegg-pp-calculator.user.js`](typegg-pp-calculator.user.js) in your browser or create a new userscript and paste the file contents.
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) in your browser.
+2. **[Click here to install the script](https://github.com/miyakejima/typegg-calc/raw/refs/heads/main/typegg-pp-calculator.user.js)**
 
 ## Usage
 
