@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         TypeGG PP Calculator
 // @namespace    typegg-pp-calc
-// @version      2.2.1
+// @version      2.3.0
 // @description  Minimal exact WPM ↔ PP calculator for TypeGG.
-// @match        https://typegg.io/solo/*
+// @match        https://typegg.io/*
 // @grant        GM_xmlhttpRequest
 // @connect      api.typegg.io
 // @run-at       document-idle
@@ -533,7 +533,8 @@
         font: '700 12px Inter, system-ui, sans-serif',
         cursor: 'pointer',
         zIndex: '2147483647',
-        boxShadow: '0 10px 32px rgba(0,0,0,.35)'
+        boxShadow: '0 10px 32px rgba(0,0,0,.35)',
+        display: currentQuoteId() ? 'block' : 'none'
     });
 
     launcher.setAttribute('aria-label', 'PP calculator');
@@ -995,6 +996,14 @@
         calculate();
     }
 
+    function updateVisibility() {
+        const onSolo = Boolean(currentQuoteId());
+        launcher.style.display = onSolo ? 'block' : 'none';
+        if (!onSolo && panelOpen) {
+            hidePanel();
+        }
+    }
+
     // =========================================================
     // SPA NAVIGATION OBSERVER
     // =========================================================
@@ -1013,6 +1022,7 @@
         ++loadToken;
 
         input.value = '';
+        updateVisibility();
         calculate();
         loadQuote();
     }, 400);
@@ -1021,6 +1031,7 @@
     // INITIALIZATION
     // =========================================================
 
+    updateVisibility();
     applyTheme();
     setMode('wpm');
     loadQuote();
