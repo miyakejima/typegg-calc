@@ -25,6 +25,11 @@ Minimal userscript for [TypeGG](https://typegg.io) that adds a floating bidirect
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/) in your browser.
 2. **[Click here to install the script](https://github.com/miyakejima/typegg-calc/raw/refs/heads/main/typegg-pp-calculator.user.js)**
 
+### Troubleshooting
+
+If the PP button does not appear after installing:
+- **Chrome / Vivaldi / Edge:** Open your browser's extensions page (`chrome://extensions` or `vivaldi://extensions`), click **Details** on Tampermonkey, and ensure **"Allow userscripts"** (or **Developer mode**) is enabled.
+
 ## Usage
 
 1. Navigate to any TypeGG solo quote page (`https://typegg.io/solo/<quote-id>`).
