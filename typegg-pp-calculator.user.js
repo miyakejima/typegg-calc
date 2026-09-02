@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TypeGG PP Calculator
 // @namespace    typegg-pp-calc
-// @version      2.3.0
+// @version      2.3.1
 // @description  Minimal exact WPM ↔ PP calculator for TypeGG.
 // @match        https://typegg.io/*
 // @grant        GM_xmlhttpRequest
@@ -11,6 +11,8 @@
 
 (() => {
     'use strict';
+
+    console.log('[TypeGG PP Calculator] v2.3.1 active');
 
     const API = 'https://api.typegg.io/v1';
     const CACHE_KEY = 'tpp-curves-v2';
@@ -29,7 +31,11 @@
     let loadToken = 0;
     let editingPresetIdx = null;
 
-    let theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'amoled';
+    let theme = 'amoled';
+    try {
+        theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'amoled';
+    } catch {}
+
     let presets = readPresets();
 
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -65,7 +71,19 @@
 
     function currentQuoteId() {
         const match = location.pathname.match(/^\/solo\/([^/?#]+)/);
-        return match ? decodeURIComponent(match[1]) : null;
+        if (match) return decodeURIComponent(match[1]);
+
+        try {
+            const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
+            const canonMatch = canonical.match(/\/solo\/([^/?#]+)/);
+            if (canonMatch) return decodeURIComponent(canonMatch[1]);
+
+            const ogUrl = document.querySelector('meta[property="og:url"]')?.getAttribute('content') || '';
+            const ogMatch = ogUrl.match(/\/solo\/([^/?#]+)/);
+            if (ogMatch) return decodeURIComponent(ogMatch[1]);
+        } catch {}
+
+        return null;
     }
 
     function number(value) {
@@ -996,7 +1014,20 @@
         calculate();
     }
 
+    function ensureMounted() {
+        if (!document.body) {
+            return;
+        }
+        if (!document.body.contains(launcher)) {
+            document.body.appendChild(launcher);
+        }
+        if (!document.body.contains(frame)) {
+            document.body.appendChild(frame);
+        }
+    }
+
     function updateVisibility() {
+        ensureMounted();
         const onSolo = Boolean(currentQuoteId());
         launcher.style.display = onSolo ? 'block' : 'none';
         if (!onSolo && panelOpen) {
@@ -1011,7 +1042,11 @@
     let lastPath = location.pathname;
 
     setInterval(() => {
-        if (location.pathname === lastPath) {
+        ensureMounted();
+        updateVisibility();
+
+        const currentId = currentQuoteId();
+        if (location.pathname === lastPath && currentId === quoteId) {
             return;
         }
 
@@ -1022,15 +1057,25 @@
         ++loadToken;
 
         input.value = '';
-        updateVisibility();
         calculate();
         loadQuote();
-    }, 400);
+    }, 300);
+
+    try {
+        const observer = new MutationObserver(() => {
+            ensureMounted();
+            updateVisibility();
+        });
+        if (document.body) {
+            observer.observe(document.body, { childList: true });
+        }
+    } catch {}
 
     // =========================================================
     // INITIALIZATION
     // =========================================================
 
+    ensureMounted();
     updateVisibility();
     applyTheme();
     setMode('wpm');
